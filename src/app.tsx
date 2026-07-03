@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { Match, MatchesResponse } from "./lib/types.ts";
-import { fetchMatches } from "./lib/apiClient.ts";
+import type { Match, MatchesResponse, RankingsResponse } from "./lib/types.ts";
+import { fetchMatches, fetchRankings } from "./lib/apiClient.ts";
 import {
   loadPreferredStadium,
   savePreferredStadium,
@@ -30,17 +30,20 @@ import { MatchCard } from "./components/MatchCard.tsx";
 import { MatchList } from "./components/MatchList.tsx";
 import { BracketView } from "./components/BracketView.tsx";
 import { StandingsView } from "./components/StandingsView.tsx";
+import { RankingsView } from "./components/RankingsView.tsx";
 import { computeGroupStandings } from "./lib/standings.ts";
 import { EmptyState } from "./components/EmptyState.tsx";
 import { DataStatus } from "./components/DataStatus.tsx";
 
 const TABS: { id: FilterTab; label: string }[] = [
   { id: "today", label: "Today" },
-  { id: "groups", label: "Groups" },
   { id: "bracket", label: "Bracket" },
   { id: "upcoming", label: "Upcoming" },
   { id: "results", label: "Results" },
   { id: "all", label: "All" },
+  { id: "rankings", label: "Rankings" },
+  // Group stage is over — keep Groups available but out of the way, at the end.
+  { id: "groups", label: "Groups" },
 ];
 const TAB_IDS = new Set<FilterTab>(TABS.map((t) => t.id));
 
@@ -74,6 +77,27 @@ export function App() {
 
   const abortRef = useRef<AbortController | null>(null);
 
+  // FIFA rankings load lazily the first time the Rankings tab is opened, and can
+  // be manually refreshed from there.
+  const [rankings, setRankings] = useState<RankingsResponse | null>(null);
+  const [rankingsLoading, setRankingsLoading] = useState<boolean>(false);
+  const rankingsAbortRef = useRef<AbortController | null>(null);
+
+  async function loadRankings() {
+    rankingsAbortRef.current?.abort();
+    const ac = new AbortController();
+    rankingsAbortRef.current = ac;
+    setRankingsLoading(true);
+    try {
+      const res = await fetchRankings(ac.signal);
+      setRankings(res);
+    } catch {
+      // Keep whatever we already had; fetchRankings already falls back to the snapshot.
+    } finally {
+      setRankingsLoading(false);
+    }
+  }
+
   async function load() {
     abortRef.current?.abort();
     const ac = new AbortController();
@@ -98,6 +122,12 @@ export function App() {
     void load();
     return () => abortRef.current?.abort();
   }, []);
+
+  // Lazy-load rankings the first time the Rankings tab is opened.
+  useEffect(() => {
+    if (tab === "rankings" && !rankings && !rankingsLoading) void loadRankings();
+    return () => rankingsAbortRef.current?.abort();
+  }, [tab]);
 
   const allMatches = data?.matches ?? [];
   const teams = useMemo(() => teamsInMatches(allMatches), [allMatches]);
@@ -241,6 +271,8 @@ export function App() {
 
           {tab === "bracket" ? (
             <BracketView matches={bracketMatches} noSpoiler={noSpoiler} />
+          ) : tab === "rankings" ? (
+            <RankingsView data={rankings} loading={rankingsLoading} onRefresh={() => void loadRankings()} />
           ) : tab === "groups" ? (
             <StandingsView standings={standings} noSpoiler={noSpoiler} />
           ) : visible.length > 0 ? (

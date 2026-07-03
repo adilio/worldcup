@@ -7,6 +7,8 @@
  * qualifiers, keyed by the same team-name strings used throughout the app
  * (see teamMarks.ts for the equivalent flag map).
  */
+import type { RankingRow } from "./types.ts";
+
 const FIFA_RANKING: Record<string, number> = {
   Argentina: 1,
   Spain: 2,
@@ -60,4 +62,14 @@ const FIFA_RANKING: Record<string, number> = {
 
 export function fifaRank(team: string): number | undefined {
   return FIFA_RANKING[team];
+}
+
+/** Date the static ranking snapshot reflects (ISO date, no time). */
+export const FIFA_RANKING_AS_OF = "2026-06-11";
+
+/** The full ranking as a list, sorted best-first. */
+export function rankingTable(): RankingRow[] {
+  return Object.entries(FIFA_RANKING)
+    .map(([team, rank]) => ({ team, rank }))
+    .sort((a, b) => a.rank - b.rank);
 }

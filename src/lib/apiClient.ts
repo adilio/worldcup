@@ -1,7 +1,9 @@
-import type { Match, MatchesResponse } from "./types.ts";
+import type { Match, MatchesResponse, RankingsResponse } from "./types.ts";
 import { DEFAULT_STADIUM_ID, getStadium } from "./stadiums.ts";
+import { FIFA_RANKING_AS_OF, rankingTable } from "./fifaRanking.ts";
 
 const FUNCTION_URL = "/.netlify/functions/matches";
+const RANKINGS_URL = "/.netlify/functions/rankings";
 const STATIC_URL = "/data/world-cup-2026-static.json";
 
 const APP_NAME = "World Cup Tracker";
@@ -26,6 +28,30 @@ export async function fetchMatches(signal?: AbortSignal): Promise<MatchesRespons
     // Fall through to the static schedule.
   }
   return loadStatic(signal);
+}
+
+/**
+ * Load FIFA rankings. Prefers the Netlify function so the data can refresh
+ * server-side (and, later, from a live feed) without a redeploy; falls back to
+ * the bundled snapshot so the tab still renders under `vite dev` or an outage.
+ */
+export async function fetchRankings(signal?: AbortSignal): Promise<RankingsResponse> {
+  try {
+    const res = await fetch(RANKINGS_URL, { signal });
+    if (res.ok) {
+      const data = (await res.json()) as RankingsResponse;
+      if (Array.isArray(data.rankings)) return data;
+    }
+  } catch {
+    // Fall through to the bundled snapshot.
+  }
+  return {
+    app: APP_NAME,
+    source: "FIFA World Ranking (snapshot)",
+    asOf: FIFA_RANKING_AS_OF,
+    lastUpdated: new Date().toISOString(),
+    rankings: rankingTable(),
+  };
 }
 
 async function loadStatic(signal?: AbortSignal): Promise<MatchesResponse> {

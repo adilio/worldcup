@@ -3,7 +3,14 @@ import { ALL_STADIUMS_ID } from "../data/stadiums.ts";
 import { isLive, isFinished, isUpcoming } from "./matchStatus.ts";
 import { isPlaceholderTeam, normalizedTeamKey } from "./mergeMatches.ts";
 
-export type FilterTab = "all" | "today" | "groups" | "bracket" | "upcoming" | "results";
+export type FilterTab =
+  | "all"
+  | "today"
+  | "groups"
+  | "bracket"
+  | "upcoming"
+  | "results"
+  | "rankings";
 
 /** Sentinel value for the "All teams" option in the team picker. */
 export const ALL_TEAMS_ID = "all";

@@ -941,3 +941,98 @@ button {
   }
 
 }
+
+/* FIFA rankings tab */
+.rankings {
+  margin-top: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.rankings__head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 12px;
+  background: var(--surface-2);
+}
+
+.rankings__meta {
+  color: var(--text-dim);
+  font-size: 0.82rem;
+}
+
+.rankings__refresh {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rankings__refresh:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.rankings__refresh:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.rankings__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rankings__row {
+  display: grid;
+  grid-template-columns: 44px 26px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 12px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.rankings__rank {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.rankings__mark {
+  display: grid;
+  width: 26px;
+  height: 20px;
+  place-items: center;
+  border-radius: 4px;
+  background: #f1f3f4;
+  color: #202124;
+  font-size: 0.58rem;
+  font-weight: 850;
+}
+
+.rankings__mark--flag {
+  background: transparent;
+  font-size: 1.28rem;
+  font-weight: 400;
+}
+
+.rankings__name {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

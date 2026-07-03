@@ -61,3 +61,15 @@ export type MatchesResponse = {
   lastUpdated: string;
   matches: Match[];
 };
+
+export type RankingRow = { team: string; rank: number };
+
+export type RankingsResponse = {
+  app: string;
+  source: string;
+  /** ISO date the ranking snapshot reflects. */
+  asOf: string;
+  /** ISO timestamp this payload was produced. */
+  lastUpdated: string;
+  rankings: RankingRow[];
+};
