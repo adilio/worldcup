@@ -73,6 +73,43 @@ export function normalizedTeamKey(name: string): string {
   return TEAM_ALIASES.get(base) ?? base;
 }
 
+/**
+ * Canonical display spelling, keyed by `normalizedTeamKey`. Live providers spell
+ * some teams differently from the app's own vocabulary (football-data.org resolves
+ * a knockout slot as "United States"; the schedule and every name-keyed table use
+ * "USA"). Folding a resolved name to its canonical spelling is what keeps flags,
+ * FIFA seeds, and standings working no matter which source filled the slot.
+ *
+ * Values must match the TEAM_ALIASES fold targets above and the keys in
+ * teamMarks.ts / fifaRanking.ts.
+ */
+const CANONICAL_TEAM_NAMES: ReadonlyMap<string, string> = new Map([
+  ["usa", "USA"],
+  ["bosnia & herzegovina", "Bosnia & Herzegovina"],
+  ["cape verde", "Cape Verde"],
+  ["dr congo", "DR Congo"],
+  ["ivory coast", "Ivory Coast"],
+]);
+
+/**
+ * Preferred display spelling for a real team name. Placeholders (slot codes like
+ * "W81") and teams with no known variant pass through unchanged.
+ */
+function canonicalTeamName(name: string): string {
+  if (isPlaceholderTeam(name)) return name;
+  return CANONICAL_TEAM_NAMES.get(normalizedTeamKey(name)) ?? name;
+}
+
+/** Fold every match's home/away name to its canonical display spelling. */
+function canonicalizeTeams(matches: Match[]): Match[] {
+  return matches.map((m) => {
+    const homeTeam = canonicalTeamName(m.homeTeam);
+    const awayTeam = canonicalTeamName(m.awayTeam);
+    if (homeTeam === m.homeTeam && awayTeam === m.awayTeam) return m;
+    return { ...m, homeTeam, awayTeam };
+  });
+}
+
 function teamSlotKey(m: Match): string | undefined {
   if (isPlaceholderTeam(m.homeTeam) || isPlaceholderTeam(m.awayTeam)) return undefined;
   const kickoff = new Date(m.kickoffUtc).toISOString();
@@ -199,7 +236,7 @@ function decorate(staticMatch: Match, live: Match): Match {
 }
 
 export function mergeMatches(staticMatches: Match[], liveMatches: Match[]): Match[] {
-  if (!liveMatches.length) return staticMatches.map((m) => ({ ...m }));
+  if (!liveMatches.length) return canonicalizeTeams(staticMatches.map((m) => ({ ...m })));
   const index = buildLiveIndex(liveMatches);
   const merged = staticMatches.map((m) => {
     const live = findLiveMatch(m, index);
@@ -234,7 +271,7 @@ export function resolveKnockoutTeams(matches: Match[]): Match[] {
     return wantWinner === homeWon ? src.homeTeam : src.awayTeam;
   }
 
-  return matches.map((m) => {
+  const resolved = matches.map((m) => {
     const needsHome = isPlaceholderTeam(m.homeTeam);
     const needsAway = isPlaceholderTeam(m.awayTeam);
     if (!needsHome && !needsAway) return m;
@@ -249,4 +286,7 @@ export function resolveKnockoutTeams(matches: Match[]): Match[] {
       awaySlot: needsAway && resolvedAway !== m.awayTeam && !m.awaySlot ? m.awayTeam : m.awaySlot,
     };
   });
+  // Fold provider spelling variants (e.g. "United States" -> "USA") to the app's
+  // canonical name so flags, seeds, and standings resolve regardless of source.
+  return canonicalizeTeams(resolved);
 }

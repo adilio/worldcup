@@ -234,6 +234,31 @@ describe("mergeMatches — spine is the source of truth", () => {
   });
 });
 
+describe("mergeMatches — canonical team names", () => {
+  it("folds a live provider spelling variant to the app's canonical name", () => {
+    // football-data.org resolves the knockout slot as "United States"; the app
+    // keys its flag and FIFA-seed tables on "USA". Without folding, the seed and
+    // flag silently drop for the resolved slot.
+    const spine = [
+      m({ matchNumber: 94, stage: "quarter_final", homeTeam: "W81", awayTeam: "Belgium" }),
+    ];
+    const live = [
+      m({ matchNumber: 94, homeTeam: "United States", awayTeam: "Belgium", status: "scheduled" }),
+    ];
+    const [out] = mergeMatches(spine, live);
+    expect(out.homeTeam).toBe("USA");
+  });
+
+  it("canonicalizes provider spellings even with no live data", () => {
+    const spine = [
+      m({ matchNumber: 1, homeTeam: "United States", awayTeam: "Bosnia and Herzegovina" }),
+    ];
+    const [out] = mergeMatches(spine, []);
+    expect(out.homeTeam).toBe("USA");
+    expect(out.awayTeam).toBe("Bosnia & Herzegovina");
+  });
+});
+
 describe("isPlaceholderTeam", () => {
   it("flags unresolved placeholders", () => {
     for (const p of [
