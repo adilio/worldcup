@@ -21,7 +21,7 @@ export type OfMatch = {
   team2?: string;
   group?: string;
   ground?: string;
-  score?: { ft?: number[]; ht?: number[]; p?: number[] };
+  score?: { ft?: number[]; ht?: number[]; et?: number[]; p?: number[] };
   goals1?: OfGoal[];
   goals2?: OfGoal[];
 };
@@ -80,10 +80,16 @@ export function convertOfMatch(m: OfMatch): Match {
   const stadiumId = normalizeVenue(m.ground) ?? "unknown";
   const stadium = getStadium(stadiumId);
 
-  const ft = m.score?.ft;
-  const hasScore = Array.isArray(ft) && ft.length === 2 && ft.every((n) => typeof n === "number");
+  const isPair = (x: number[] | undefined): x is number[] =>
+    Array.isArray(x) && x.length === 2 && x.every((n) => typeof n === "number");
+  // A knockout decided in extra time carries the 90-minute score in `ft` (level)
+  // and the real final score in `et`. Extra time supersedes ft for both the
+  // displayed score and the winner; penalties (`p`) decide only if still level.
+  const et = m.score?.et;
+  const finalScore = isPair(et) ? et : m.score?.ft;
+  const hasScore = isPair(finalScore);
   const p = m.score?.p;
-  const hasPens = Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === "number");
+  const hasPens = isPair(p);
 
   const match: Match = {
     id: `wc2026-${m.num ?? `${m.date}-${m.team1}-${m.team2}`}`,
@@ -101,22 +107,22 @@ export function convertOfMatch(m: OfMatch): Match {
   };
 
   if (hasScore) {
-    match.homeScore = ft![0];
-    match.awayScore = ft![1];
+    match.homeScore = finalScore[0];
+    match.awayScore = finalScore[1];
     const scorers = [...scorerNames(m.goals1), ...scorerNames(m.goals2)];
     if (scorers.length) match.scorers = scorers;
   }
   if (hasPens) {
-    match.homePens = p![0];
-    match.awayPens = p![1];
+    match.homePens = p[0];
+    match.awayPens = p[1];
   }
 
   // Record an explicit winner so knockout advancement never has to re-compare
-  // scores: penalties decide first, then a decisive full-time score.
-  if (hasPens && p![0] !== p![1]) {
-    match.winner = p![0] > p![1] ? "home" : "away";
-  } else if (hasScore && ft![0] !== ft![1]) {
-    match.winner = ft![0] > ft![1] ? "home" : "away";
+  // scores: penalties decide first, then a decisive final score (incl. extra time).
+  if (hasPens && p[0] !== p[1]) {
+    match.winner = p[0] > p[1] ? "home" : "away";
+  } else if (hasScore && finalScore[0] !== finalScore[1]) {
+    match.winner = finalScore[0] > finalScore[1] ? "home" : "away";
   }
 
   return match;

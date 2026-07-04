@@ -3,6 +3,7 @@ import type { Match } from "../src/lib/types.ts";
 import { mergeMatches, isPlaceholderTeam } from "../src/lib/mergeMatches.ts";
 import { normalizeVenue, STADIUMS } from "../src/lib/stadiums.ts";
 import { normalizeFootballData } from "../src/lib/footballData.ts";
+import { normalizeOpenfootball } from "../src/lib/openfootball.ts";
 import {
   applyTabFilter,
   groupByDate,
@@ -297,6 +298,51 @@ describe("mergeMatches — knockout advancement", () => {
     ];
     const out = mergeMatches(spine, live);
     expect(out.find((x) => x.matchNumber === 93)!.homeTeam).toBe("Portugal");
+  });
+});
+
+describe("openfootball — extra time and penalties", () => {
+  it("uses the extra-time score as the final score and derives the winner", () => {
+    // Real case: Argentina 1-1 Cape Verde after 90, 3-2 after extra time. The
+    // 90-minute ft is level; et carries the real result and must decide the match.
+    const [out] = normalizeOpenfootball({
+      matches: [
+        {
+          num: 86,
+          round: "Round of 32",
+          date: "2026-07-03",
+          time: "22:00 UTC+0",
+          team1: "Argentina",
+          team2: "Cape Verde",
+          score: { ht: [1, 0], ft: [1, 1], et: [3, 2] },
+        },
+      ],
+    });
+    expect(out.status).toBe("finished");
+    expect(out.homeScore).toBe(3);
+    expect(out.awayScore).toBe(2);
+    expect(out.winner).toBe("home");
+  });
+
+  it("falls to penalties when still level after extra time", () => {
+    const [out] = normalizeOpenfootball({
+      matches: [
+        {
+          num: 90,
+          round: "Round of 32",
+          date: "2026-07-03",
+          time: "22:00 UTC+0",
+          team1: "Spain",
+          team2: "Portugal",
+          score: { ft: [1, 1], et: [2, 2], p: [4, 2] },
+        },
+      ],
+    });
+    expect(out.homeScore).toBe(2); // extra-time score is shown, pens noted separately
+    expect(out.awayScore).toBe(2);
+    expect(out.homePens).toBe(4);
+    expect(out.awayPens).toBe(2);
+    expect(out.winner).toBe("home");
   });
 });
 
