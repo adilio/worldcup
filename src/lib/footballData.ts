@@ -17,6 +17,7 @@ type FdTeam = { id?: number; name?: string; shortName?: string; tla?: string };
 type FdHalf = { home?: number | null; away?: number | null };
 type FdScore = {
   duration?: string;
+  winner?: string | null;
   fullTime?: FdHalf;
   halfTime?: FdHalf;
   regularTime?: FdHalf;
@@ -132,6 +133,11 @@ export function normalizeFootballData(data: FdResponse): Match[] {
       awayPens = num(m.score?.penalties?.away);
     }
 
+    // score.winner is authoritative for who advances (accounts for ET/penalties)
+    // even when fullTime is level, so it survives ambiguous pen parsing.
+    const winner: "home" | "away" | undefined =
+      m.score?.winner === "HOME_TEAM" ? "home" : m.score?.winner === "AWAY_TEAM" ? "away" : undefined;
+
     const providerStatus = mapStatus(m.status);
     // football-data.org sometimes publishes the full-time score before it flips
     // the status off SCHEDULED/TIMED. A full-time score is definitive for a match
@@ -153,6 +159,7 @@ export function normalizeFootballData(data: FdResponse): Match[] {
       awayScore,
       homePens,
       awayPens,
+      winner,
       status,
       kickoffUtc: m.utcDate ?? "",
       stadium: stadium?.name ?? m.venue ?? "",

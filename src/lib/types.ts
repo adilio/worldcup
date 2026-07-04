@@ -39,6 +39,12 @@ export type Match = {
   /** Penalty shootout result, present only for knockout matches decided on pens. */
   homePens?: number;
   awayPens?: number;
+  /**
+   * Explicit match outcome from the provider, authoritative for who advances even
+   * when the scoreline is level (extra time / penalties). Preferred over score
+   * comparison when resolving knockout brackets. Only set for a decided result.
+   */
+  winner?: "home" | "away";
   status: MatchStatus;
   kickoffUtc: string;
   stadium: string;

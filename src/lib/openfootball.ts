@@ -111,6 +111,14 @@ export function convertOfMatch(m: OfMatch): Match {
     match.awayPens = p![1];
   }
 
+  // Record an explicit winner so knockout advancement never has to re-compare
+  // scores: penalties decide first, then a decisive full-time score.
+  if (hasPens && p![0] !== p![1]) {
+    match.winner = p![0] > p![1] ? "home" : "away";
+  } else if (hasScore && ft![0] !== ft![1]) {
+    match.winner = ft![0] > ft![1] ? "home" : "away";
+  }
+
   return match;
 }
 

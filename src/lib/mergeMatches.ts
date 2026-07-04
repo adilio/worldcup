@@ -217,6 +217,7 @@ function decorate(staticMatch: Match, live: Match): Match {
   if (typeof live.awayScore === "number") merged.awayScore = live.awayScore;
   if (typeof live.homePens === "number") merged.homePens = live.homePens;
   if (typeof live.awayPens === "number") merged.awayPens = live.awayPens;
+  if (live.winner) merged.winner = live.winner;
   if (live.scorers && live.scorers.length) merged.scorers = live.scorers;
   if (live.providerId) merged.providerId = live.providerId;
   if (live.lastUpdated) merged.lastUpdated = live.lastUpdated;
@@ -264,6 +265,13 @@ export function resolveKnockoutTeams(matches: Match[]): Match[] {
     const src = byNumber.get(Number(m[2]));
     if (!src || src.status !== "finished") return undefined;
     if (isPlaceholderTeam(src.homeTeam) || isPlaceholderTeam(src.awayTeam)) return undefined;
+    // Prefer the provider's explicit winner — it is correct for penalty/ET
+    // outcomes even when the scoreline is level or pen goals didn't parse.
+    if (src.winner === "home" || src.winner === "away") {
+      const homeWon = src.winner === "home";
+      return wantWinner === homeWon ? src.homeTeam : src.awayTeam;
+    }
+    // Fallback: penalties first, then the full-time score.
     const homeScore = src.homePens ?? src.homeScore;
     const awayScore = src.awayPens ?? src.awayScore;
     if (typeof homeScore !== "number" || typeof awayScore !== "number" || homeScore === awayScore) return undefined;

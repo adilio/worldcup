@@ -259,6 +259,47 @@ describe("mergeMatches — canonical team names", () => {
   });
 });
 
+describe("mergeMatches — knockout advancement", () => {
+  it("advances a W{N} slot from a level match decided by the provider's winner", () => {
+    // Portugal 1-1 Croatia, Portugal through on penalties. The scoreline is level
+    // and pen goals may not have parsed, but the explicit winner must still advance.
+    const spine = [
+      m({ matchNumber: 83, stage: "round_of_16", homeTeam: "Portugal", awayTeam: "Croatia" }),
+      m({ matchNumber: 93, stage: "quarter_final", homeTeam: "W83", awayTeam: "Spain", kickoffUtc: "2026-07-06T19:00:00.000Z", stadiumId: "unknown" }),
+    ];
+    const live = [
+      m({ matchNumber: 83, status: "finished", homeScore: 1, awayScore: 1, winner: "home" }),
+    ];
+    const out = mergeMatches(spine, live);
+    const qf = out.find((x) => x.matchNumber === 93)!;
+    expect(qf.homeTeam).toBe("Portugal");
+    expect(qf.homeSlot).toBe("W83");
+  });
+
+  it("still does not advance a level match with no winner and no decisive pens", () => {
+    const spine = [
+      m({ matchNumber: 83, stage: "round_of_16", homeTeam: "Portugal", awayTeam: "Croatia" }),
+      m({ matchNumber: 93, stage: "quarter_final", homeTeam: "W83", awayTeam: "Spain", kickoffUtc: "2026-07-06T19:00:00.000Z", stadiumId: "unknown" }),
+    ];
+    const live = [m({ matchNumber: 83, status: "finished", homeScore: 1, awayScore: 1 })];
+    const out = mergeMatches(spine, live);
+    expect(out.find((x) => x.matchNumber === 93)!.homeTeam).toBe("W83");
+  });
+
+  it("prefers the winner over a contradictory pen count", () => {
+    // Defensive: if a provider mislabels pen goals, the explicit winner wins.
+    const spine = [
+      m({ matchNumber: 83, stage: "round_of_16", homeTeam: "Portugal", awayTeam: "Croatia" }),
+      m({ matchNumber: 93, stage: "quarter_final", homeTeam: "W83", awayTeam: "Spain", kickoffUtc: "2026-07-06T19:00:00.000Z", stadiumId: "unknown" }),
+    ];
+    const live = [
+      m({ matchNumber: 83, status: "finished", homeScore: 1, awayScore: 1, homePens: 2, awayPens: 4, winner: "home" }),
+    ];
+    const out = mergeMatches(spine, live);
+    expect(out.find((x) => x.matchNumber === 93)!.homeTeam).toBe("Portugal");
+  });
+});
+
 describe("isPlaceholderTeam", () => {
   it("flags unresolved placeholders", () => {
     for (const p of [
