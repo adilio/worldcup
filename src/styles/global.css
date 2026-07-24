@@ -615,10 +615,6 @@ button {
   margin: 0;
 }
 
-.brand-footer strong {
-  color: var(--text-dim);
-}
-
 .brand-footer a {
   color: var(--accent-strong);
   text-decoration: none;

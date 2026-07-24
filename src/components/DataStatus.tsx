@@ -26,9 +26,9 @@ export function DataStatus({ source, fallbackUsed, lastUpdated, loading }: Props
         Free live data can lag and is not broadcast-grade real-time.
       </p>
       <div class="brand-footer">
-        <p><strong>4dl World Cup</strong> · a 4dl app by Adil Leghari</p>
+        <p>A 4dl project by Adil Leghari</p>
         <p>
-          <a href="https://4dl.ca/">More 4dl apps</a>
+          <a href="https://4dl.ca/">Explore 4dl</a>
           <span aria-hidden="true"> · </span>
           <a href="https://github.com/adilio/worldcup" target="_blank" rel="noreferrer">Source</a>
         </p>
